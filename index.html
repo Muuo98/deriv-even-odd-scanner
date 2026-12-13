@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101b">
+  <link rel="icon" href="data:,">
+  <title>Deriv Even / Odd Manual Scanner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#0b101b; --card:#131b2e; --border:#23304d; --text:#e6edf7; --muted:#8b9bb8;
+      --even:#00d285; --odd:#ff5b6e; --accent:#3b82f6; --warn:#f59e0b;
+    }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+    body { margin:0; padding:12px; background:var(--bg); color:var(--text); }
+    .container { max-width:1240px; margin:auto; display:grid; gap:12px; }
+    header,.card { min-width:0; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--card); }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+    h1 { margin:0; font-size:1.15rem; }
+    h2 { margin:0 0 10px; color:var(--muted); font-size:.88rem; letter-spacing:.04em; text-transform:uppercase; }
+    .sub,.muted,label { color:var(--muted); }
+    .sub { margin-top:3px; font-size:.78rem; }
+    .grid-2 { display:grid; grid-template-columns:1.15fr 1fr; gap:12px; }
+    .conn-grid { display:grid; grid-template-columns:150px minmax(0,1fr) auto auto; gap:8px; align-items:end; }
+    .input-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+    label { display:block; margin-bottom:4px; font-size:.76rem; }
+    input,select { width:100%; min-width:0; padding:9px; color:var(--text); background:#0b1220; border:1px solid var(--border); border-radius:8px; font-size:.9rem; }
+    button { padding:10px 12px; color:var(--text); background:#1e293b; border:1px solid var(--border); border-radius:8px; font-size:.86rem; font-weight:650; cursor:pointer; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .primary { color:white; background:var(--accent); border-color:var(--accent); }
+    .even-button { flex:1 1 130px; color:#04281a; background:var(--even); border:0; }
+    .odd-button { flex:1 1 130px; color:white; background:var(--odd); border:0; }
+    .warn-button { width:100%; color:#fbbf24; background:rgba(245,158,11,.16); border-color:rgba(245,158,11,.45); }
+    .controls,.status-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .pill { display:inline-flex; align-items:center; gap:7px; max-width:100%; padding:6px 10px; overflow:hidden; border:1px solid var(--border); border-radius:999px; background:#0f172a; white-space:nowrap; text-overflow:ellipsis; }
+    .dot { width:8px; height:8px; flex:none; border-radius:50%; background:var(--odd); }
+    .dot.online { background:var(--even); box-shadow:0 0 8px var(--even); }
+    .disclaimer { padding:10px 12px; color:var(--muted); background:rgba(245,158,11,.08); border:1px solid rgba(245,158,11,.35); border-radius:8px; font-size:.78rem; line-height:1.45; }
+    .pat-wrap { display:flex; gap:6px; }
+    .pat-wrap input { flex:1; min-width:0; }
+    .checkbox { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:.8rem; }
+    .checkbox input { width:auto; }
+    .progress { height:10px; margin-top:10px; overflow:hidden; border:1px solid var(--border); border-radius:8px; background:#0b1220; }
+    .progress > div { width:0; height:100%; background:linear-gradient(90deg,var(--accent),var(--even)); transition:width .1s linear; }
+    .signal { display:grid; gap:10px; margin-top:10px; padding:12px; background:#0c1424; border:1px solid var(--border); border-radius:10px; }
+    .signal.even { border-color:var(--even); }
+    .signal.odd { border-color:var(--odd); }
+    .signal-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+    .badge { padding:5px 10px; border:1px solid var(--warn); border-radius:6px; color:var(--warn); background:rgba(245,158,11,.12); font-weight:700; }
+    .badge.EVEN { color:var(--even); border-color:var(--even); }
+    .badge.ODD { color:var(--odd); border-color:var(--odd); }
+    .metrics,.stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .metric,.stat { min-width:0; padding:8px; border:1px solid var(--border); border-radius:8px; background:#10192d; }
+    .metric small,.stat small { display:block; color:var(--muted); font-size:.69rem; }
+    .metric strong,.stat strong { display:block; margin-top:3px; overflow-wrap:anywhere; }
+    .stats { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:9px; }
+    .stat { text-align:center; background:#0c1424; }
+    .tape { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
+    .digit { display:grid; width:27px; height:27px; place-items:center; border-radius:6px; font-size:.82rem; font-weight:700; }
+    .digit.e { color:var(--even); background:rgba(0,210,133,.15); }
+    .digit.o { color:var(--odd); background:rgba(255,91,110,.15); }
+    .table-wrap { width:100%; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.8rem; }
+    th,td { padding:8px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
+    th { color:var(--muted); }
+    tr.selected { background:rgba(59,130,246,.14); }
+    .log { max-height:155px; overflow:auto; padding:8px; border:1px solid var(--border); border-radius:8px; background:#090e1a; color:#a9b8d4; font: .75rem/1.5 ui-monospace,monospace; }
+    .hidden { display:none !important; }
+    @media(max-width:920px) { .grid-2 { grid-template-columns:1fr; } .conn-grid { grid-template-columns:1fr; } }
+    @media(max-width:560px) { body { padding:8px; } .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .input-row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <h1>Deriv Even / Odd Manual Scanner</h1>
+        <div class="sub">Live tick feed · 10-second observation scan · Optional voice alerts · Manual execution</div>
+      </div>
+      <div class="controls">
+        <div class="pill"><span class="dot" id="connDot"></span><span id="connStatus">Connecting…</span></div>
+        <div class="pill"><span class="dot" id="authDot"></span><span id="authStatus">Token: Not authorized</span></div>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Deriv connection and API token</h2>
+      <div class="conn-grid">
+        <div><label for="appId">Deriv App ID</label><input id="appId" value="1089" inputmode="numeric"></div>
+        <div>
+          <label for="token">API token (kept in memory only)</label>
+          <div class="pat-wrap"><input id="token" type="password" autocomplete="off" placeholder="Paste a freshly generated token"><button id="toggleToken" type="button">Show</button></div>
+        </div>
+        <button id="reconnect">Reconnect feed</button>
+        <button id="authorize" class="primary">Authorize token</button>
+      </div>
+      <div class="status-row muted" style="margin-top:8px;font-size:.78rem"><span id="accountStatus">Account: Virtual simulator ($10,000) · Feed: Connecting…</span></div>
+    </section>
+
+    <div class="disclaimer"><strong>Risk notice:</strong> Even/odd outcomes are uncertain; recent tick patterns do not predict the next outcome or guarantee wins. Live trades can lose the full stake. The scanner never places trades automatically. Use virtual mode unless you understand the risk.</div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>1. Manual 10-second market observation</h2>
+        <div class="controls">
+          <button id="scan" class="primary" disabled>Start 10s scan</button>
+          <button id="testVoice">Test voice</button>
+          <label class="checkbox"><input id="voiceEnabled" type="checkbox" checked> Voice alerts</label>
+          <strong id="scanText" style="color:var(--warn)">Waiting for ticks…</strong>
+        </div>
+        <div class="progress"><div id="progressBar"></div></div>
+        <div class="signal" id="signalBox">
+          <div class="signal-head">
+            <div><small class="muted">OBSERVATION MARKET</small><div id="signalSymbol" style="font-size:1.05rem;font-weight:700">—</div></div>
+            <span class="badge" id="signalBias">WAITING FOR SCAN</span>
+          </div>
+          <div class="metrics">
+            <div class="metric"><small>Last digit</small><strong id="lastDigit">—</strong></div>
+            <div class="metric"><small>Even / odd (50 ticks)</small><strong id="parity50">—</strong></div>
+            <div class="metric"><small>Z-score (50 / 100)</small><strong id="zScore">—</strong></div>
+            <div class="metric"><small>Entropy (50 ticks)</small><strong id="entropy">—</strong></div>
+            <div class="metric"><small>Current parity streak</small><strong id="streak">—</strong></div>
+            <div class="metric"><small>Quote</small><strong id="latestQuote">—</strong></div>
+          </div>
+          <div><small class="muted">Last 15 digits · <span id="tapeSymbol">R_75</span></small><div class="tape" id="digitTape"></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Manual execution</h2>
+        <div class="input-row">
+          <div><label for="mode">Execution mode</label><select id="mode"><option value="VIRTUAL">Virtual funds simulator ($10,000)</option><option value="PAT">Deriv account (demo or real)</option></select></div>
+          <div><label for="balance">Active balance</label><input id="balance" readonly></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><small>Wins</small><strong id="wins" style="color:var(--even)">0</strong></div>
+          <div class="stat"><small>Losses</small><strong id="losses" style="color:var(--odd)">0</strong></div>
+          <div class="stat"><small>Win rate</small><strong id="winRate">0%</strong></div>
+          <div class="stat"><small>Net P&amp;L</small><strong id="pnl">$0.00</strong></div>
+        </div>
+        <div id="virtualControls" style="margin-bottom:8px"><button id="resetVirtual" class="warn-button">Reset virtual funds to $10,000</button></div>
+        <div class="input-row">
+          <div><label for="tradeSymbol">Target market</label><select id="tradeSymbol"></select></div>
+          <div><label for="stake">Stake (USD)</label><input id="stake" type="number" value="10" min="0.35" step="0.5"></div>
+        </div>
+        <div class="input-row">
+          <div><label for="duration">Duration (ticks, 1–10)</label><input id="duration" type="number" value="1" min="1" max="10" step="1"></div>
+          <div><label for="openTrades">Open trades</label><input id="openTrades" readonly value="0 active"></div>
+        </div>
+        <div class="controls" style="margin-bottom:9px">
+          <button id="buyEven" class="even-button">Manual buy even</button>
+          <button id="buyOdd" class="odd-button">Manual buy odd</button>
+        </div>
+        <small class="muted">Trades are only submitted after you press a buy button. Live mode requires an authorized token with trading permission.</small>
+        <div style="font-size:.75rem;color:var(--muted);margin:10px 0 4px">Execution and connection log</div>
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>3. Live volatility matrix · up to 100 ticks per index</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Index</th><th>Latest quote</th><th>Digit</th><th>Even % (50t)</th><th>Odd % (50t)</th><th>Z-score</th><th>Streak</th><th>Observed bias</th><th>Ticks</th></tr></thead>
+          <tbody id="matrix"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+    const SYMBOLS = [
+      {id:"R_10",name:"Volatility 10 Index",pip:3},{id:"R_25",name:"Volatility 25 Index",pip:3},
+      {id:"R_50",name:"Volatility 50 Index",pip:4},{id:"R_75",name:"Volatility 75 Index",pip:4},
+      {id:"R_100",name:"Volatility 100 Index",pip:2},{id:"1HZ10V",name:"Volatility 10 (1s)",pip:2},
+      {id:"1HZ25V",name:"Volatility 25 (1s)",pip:2},{id:"1HZ50V",name:"Volatility 50 (1s)",pip:2},
+      {id:"1HZ75V",name:"Volatility 75 (1s)",pip:2},{id:"1HZ100V",name:"Volatility 100 (1s)",pip:2}
+    ];
+    const WALLET_KEY = "deriv_eo_virtual_wallet_v1";
+    const PAYOUT_MULTIPLIER = 1.95;
+    const $ = id => document.getElementById(id);
+    const state = {
+      ws:null, appId:"1089", connected:false, authorized:false, canTrade:false, currency:"USD",
+      mode:"VIRTUAL",
+      endpoints:[
+        "wss://ws.derivws.com/websockets/v3",
+        "wss://ws.binaryws.com/websockets/v3"
+      ],
+      endpointIndex:0,
+      token:"", reconnectTimer:null, pingTimer:null, requestId:0, pending:new Map(),
+      markets:new Map(SYMBOLS.map(s => [s.id,{...s,quote:"—",digits:[],analysis:null}])),
+      selected:"R_75", scanTimer:null, scanStarted:0, scanInterval:null, bestScan:null,
+      virtual:{balance:10000,wins:0,losses:0,pnl:0,open:[],nextId:1},
+      liveStats:{wins:0,losses:0,pnl:0},
+      liveOpen:new Set(), settled:new Set()
+    };
+
+    function log(message,color="#a9b8d4") {
+      const line=document.createElement("div");
+      line.textContent=`[${new Date().toLocaleTimeString()}] ${message}`;
+      line.style.color=color;
+      $("log").prepend(line);
+    }
+    function formatMoney(value,currency="USD") {
+      return new Intl.NumberFormat(undefined,{style:"currency",currency,minimumFractionDigits:2}).format(value);
+    }
+    function send(payload) {
+      if (!state.ws || state.ws.readyState !== WebSocket.OPEN) throw new Error("Feed is not connected.");
+      state.ws.send(JSON.stringify(payload));
+    }
+    function setConnection(online,text) {
+      state.connected=online;
+      $("connDot").className=online?"dot online":"dot";
+      $("connStatus").textContent=text;
+      $("accountStatus").textContent=`Account: ${state.mode==="VIRTUAL"?"Virtual simulator":"Deriv account"} · Feed: ${online?"Connected":"Disconnected"}`;
+      updateButtons();
+    }
+    function setAuth(ok,text) {
+      state.authorized=ok;
+      $("authDot").className=ok?"dot online":"dot";
+      $("authStatus").textContent=text;
+      updateButtons();
+    }
+    function updateButtons() {
+      $("scan").disabled=!state.connected || [...state.markets.values()].every(m=>m.digits.length<50);
+      const canBuy=state.mode==="VIRTUAL" || (state.connected && state.authorized && state.canTrade);
+      $("buyEven").disabled=!canBuy;
+      $("buyOdd").disabled=!canBuy;
+      $("virtualControls").classList.toggle("hidden",state.mode!=="VIRTUAL");
+      $("balance").value=state.mode==="VIRTUAL"
+        ? `${formatMoney(state.virtual.balance)} VIRTUAL`
+        : state.authorized ? `${formatMoney(state.apiBalance||0,state.currency)} ${state.currency}` : "Authorize token first";
+    }
+    function connect() {
+      const appId=$("appId").value.trim();
+      if (!/^\d+$/.test(appId)) { log("App ID must contain digits only.", "#ff5b6e"); return; }
+      state.appId=appId;
+      clearTimeout(state.reconnectTimer);
+      clearInterval(state.pingTimer);
+      if (state.ws) { state.ws.onclose=null; state.ws.close(); }
+      setConnection(false,"Connecting…");
+      setAuth(false,"Token: Not authorized");
+      $("scanText").textContent="Waiting for ticks…";
+      let ws;
+      const endpoint=state.endpoints[state.endpointIndex % state.endpoints.length];
+      try { ws=new WebSocket(`${endpoint}?app_id=${encodeURIComponent(appId)}`); }
+      catch(error) { log(`Could not create WebSocket: ${error.message}`,"#ff5b6e"); scheduleReconnect(); return; }
+      state.ws=ws;
+      ws.onopen=()=>{
+        if (state.ws!==ws) return;
+        setConnection(true,"Connected");
+        log("Connected to Deriv tick feed.","#00d285");
+        for (const market of state.markets.values()) {
+          try { send({ticks_history:market.id,count:100,end:"latest",style:"ticks",subscribe:1}); }
+          catch(error) { log(error.message,"#ff5b6e"); }
+        }
+        if (state.token) authorizeToken();
+        state.pingTimer=setInterval(()=>{ if (state.ws===ws && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({ping:1})); },25000);
+      };
+      ws.onmessage=event=>{
+        let data;
+        try { data=JSON.parse(event.data); } catch { log("Received an unreadable response from Deriv.","#ff5b6e"); return; }
+        handleMessage(data);
+      };
+      ws.onerror=()=>{ if (state.ws===ws) log("WebSocket error. Check internet access, browser console, and whether this page's origin is allowed.","#ff5b6e"); };
+      ws.onclose=event=>{
+        if (state.ws!==ws) return;
+        clearInterval(state.pingTimer);
+        setConnection(false,"Disconnected — reconnecting…");
+        setAuth(false,"Token: Not authorized");
+        log(`WebSocket closed (code ${event.code}${event.reason?`: ${event.reason}`:""}).`,"#ff5b6e");
+        scheduleReconnect();
+      };
+    }
+    function scheduleReconnect() {
+      clearTimeout(state.reconnectTimer);
+      state.endpointIndex=(state.endpointIndex+1)%state.endpoints.length;
+      state.reconnectTimer=setTimeout(connect,5000);
+    }
+    function authorizeToken() {
+      if (!state.connected) { log("Connect the feed before authorizing.","#f59e0b"); return; }
+      if (!state.token) { log("Enter a Deriv API token first.","#f59e0b"); return; }
+      setAuth(false,"Token: Checking…");
+      try { send({authorize:state.token}); }
+      catch(error) { setAuth(false,"Token: Authorization failed"); log(error.message,"#ff5b6e"); }
+    }
+    function handleMessage(data) {
+      if (data.error) {
+        const request=data.echo_req||{};
+        const message=data.error.message||"Unknown API error";
+        const label=request.authorize?"Authorization":request.proposal?"Trade proposal":request.buy?"Trade purchase":"Deriv API";
+        if (request.authorize) setAuth(false,"Token: Authorization failed");
+        log(`${label}: ${message}`,"#ff5b6e");
+        if (data.req_id && state.pending.has(data.req_id)) {
+          const pending=state.pending.get(data.req_id);
+          state.pending.delete(data.req_id); pending.reject(new Error(message));
+        }
+        return;
+      }
+      if (data.authorize) {
+        const auth=data.authorize;
+        state.canTrade=Array.isArray(auth.scopes)&&auth.scopes.includes("trade");
+        state.currency=auth.currency||"USD";
+        state.loginId=auth.loginid||"";
+        setAuth(true,`Token: Authorized${state.loginId?` · ${state.loginId}`:""}`);
+        log(`Authorized ${state.loginId||"account"} (${state.currency})${state.canTrade?" with trade scope":" without trade scope"}.`,state.canTrade?"#00d285":"#f59e0b");
+        try { send({balance:1,subscribe:1}); } catch(error) { log(error.message,"#ff5b6e"); }
+        return;
+      }
+      if (data.balance) {
+        state.apiBalance=Number(data.balance.balance)||0;
+        state.currency=data.balance.currency||state.currency;
+        updateButtons();
+      }
+      if (data.history && Array.isArray(data.history.prices)) {
+        const symbol=data.echo_req?.ticks_history;
+        const market=state.markets.get(symbol);
+        if (market) {
+          if (Number.isInteger(data.pip_size)) market.pip=data.pip_size;
+          data.history.prices.forEach(quote=>handleTick({symbol,quote,pip_size:market.pip},false));
+        }
+      }
+      if (data.tick) handleTick(data.tick);
+      if (data.proposal && data.req_id && state.pending.has(data.req_id)) {
+        const pending=state.pending.get(data.req_id); state.pending.delete(data.req_id); pending.resolve(data.proposal);
+      }
+      if (data.buy && data.req_id && state.pending.has(data.req_id)) {
+        const pending=state.pending.get(data.req_id); state.pending.delete(data.req_id); pending.resolve(data.buy);
+      }
+      if (data.proposal_open_contract) handleOpenContract(data.proposal_open_contract);
+    }
+    function request(payload,timeout=15000) {
+      return new Promise((resolve,reject)=>{
+        const req_id=++state.requestId;
+        const timer=setTimeout(()=>{state.pending.delete(req_id);reject(new Error("Deriv request timed out."));},timeout);
+        state.pending.set(req_id,{
+          resolve:value=>{clearTimeout(timer);resolve(value);},
+          reject:error=>{clearTimeout(timer);reject(error);}
+        });
+        try { send({...payload,req_id}); }
+        catch(error) { clearTimeout(timer); state.pending.delete(req_id); reject(error); }
+      });
+    }
+    function lastDigit(quote,pip) {
+      const text=Number(quote).toFixed(pip);
+      return Number(text[text.length-1]);
+    }
+    function analyze(digits) {
+      if (digits.length<50) return null;
+      const last50=digits.slice(-50),last100=digits.slice(-100);
+      const even50=last50.filter(d=>d%2===0).length;
+      const even100=last100.filter(d=>d%2===0).length;
+      const p=even50/last50.length;
+      const z50=(even50-last50.length*.5)/Math.sqrt(last50.length*.25);
+      const z100=last100.length===100?(even100-last100.length*.5)/Math.sqrt(last100.length*.25):null;
+      const q=1-p;
+      const entropy=(p? -p*Math.log2(p):0)+(q? -q*Math.log2(q):0);
+      const parity=digits.at(-1)%2===0?"EVEN":"ODD";
+      let streak=1;
+      for(let i=digits.length-2;i>=0 && (digits[i]%2===0?"EVEN":"ODD")===parity;i--) streak++;
+      return {evenPct:p*100,oddPct:100-p*100,z50,z100,entropy,parity,streak,last:digits.at(-1)};
+    }
+    function handleTick(tick,settleTrades=true) {
+      const market=state.markets.get(tick.symbol);
+      if (!market) return;
+      if (Number.isInteger(tick.pip_size)) market.pip=tick.pip_size;
+      market.quote=String(tick.quote);
+      market.digits.push(lastDigit(tick.quote,market.pip));
+      if (market.digits.length>100) market.digits.shift();
+      market.analysis=analyze(market.digits);
+      if (settleTrades) {
+        for (const trade of [...state.virtual.open]) {
+          if (trade.symbol!==market.id) continue;
+          trade.remaining--;
+          if (trade.remaining<=0) settleVirtual(trade,market.digits.at(-1)%2===0?"EVEN":"ODD");
+        }
+      }
+      renderMarket(market);
+      renderMatrix();
+      if (state.scanTimer) {
+        const a=market.analysis;
+        if (a) {
+          const strength=Math.abs(a.evenPct-50);
+          if (!state.bestScan || strength>state.bestScan.strength) state.bestScan={symbol:market.id,strength,analysis:a};
+        }
+      }
+      updateButtons();
+    }
+    function renderMarket(market) {
+      if (market.id!==state.selected) return;
+      const a=market.analysis;
+      $("signalSymbol").textContent=`${market.name} (${market.id})`;
+      $("latestQuote").textContent=market.quote;
+      $("lastDigit").textContent=market.digits.length?`${market.digits.at(-1)} · ${market.digits.at(-1)%2===0?"even":"odd"}`:"—";
+      $("parity50").textContent=a?`${a.evenPct.toFixed(1)}% / ${a.oddPct.toFixed(1)}%`:"Collecting ticks…";
+      $("zScore").textContent=a?`${a.z50.toFixed(2)} / ${a.z100===null?"—":a.z100.toFixed(2)}`:"Collecting 50 ticks…";
+      $("entropy").textContent=a?a.entropy.toFixed(3):"—";
+      $("streak").textContent=a?`${a.parity} × ${a.streak}`:"—";
+      $("tapeSymbol").textContent=market.id;
+      $("digitTape").replaceChildren(...market.digits.slice(-15).map(d=>{
+        const el=document.createElement("span"); el.className=`digit ${d%2===0?"e":"o"}`; el.textContent=d; return el;
+      }));
+      if (a) {
+        $("scanText").textContent=`${market.digits.length} ticks loaded`;
+        if (!$("signalBias").dataset.scan) $("signalBias").textContent=`Observed ${a.parity} streak`;
+      }
+    }
+    function renderMatrix() {
+      const body=$("matrix");
+      body.replaceChildren(...[...state.markets.values()].map(m=>{
+        const tr=document.createElement("tr");
+        if(m.id===state.selected) tr.className="selected";
+        const a=m.analysis;
+        const values=[`${m.name} (${m.id})`,m.quote,m.digits.length?m.digits.at(-1):"—",a?`${a.evenPct.toFixed(1)}%`:"—",a?`${a.oddPct.toFixed(1)}%`:"—",a?a.z50.toFixed(2):"—",a?`${a.parity} × ${a.streak}`:"—",a?(a.evenPct>50?"Even-heavy":a.evenPct<50?"Odd-heavy":"Balanced"):"Collecting",m.digits.length];
+        values.forEach((value,index)=>{const td=document.createElement("td");td.textContent=value;if(index===0){td.style.cursor="pointer";td.onclick=()=>selectMarket(m.id);}tr.append(td);});
+        return tr;
+      }));
+    }
+    function selectMarket(id) {
+      state.selected=id;
+      $("tradeSymbol").value=id;
+      renderMatrix();
+      renderMarket(state.markets.get(id));
+    }
+    function startScan() {
+      if (state.scanTimer) return;
+      state.bestScan={strength:-1};
+      $("signalBias").dataset.scan="1";
+      $("signalBias").textContent="SCANNING…";
+      $("signalBias").className="badge";
+      $("signalBox").className="signal";
+      $("scan").disabled=true;
+      state.scanStarted=Date.now();
+      state.scanInterval=setInterval(()=>{
+        const elapsed=Date.now()-state.scanStarted;
+        $("progressBar").style.width=`${Math.min(100,elapsed/100)}%`;
+        $("scanText").textContent=`Scanning · ${Math.max(0,10-Math.floor(elapsed/1000))}s`;
+        if(elapsed>=10000) finishScan();
+      },100);
+      state.scanTimer=state.scanInterval;
+    }
+    function finishScan() {
+      clearInterval(state.scanInterval); state.scanInterval=null; state.scanTimer=null;
+      $("progressBar").style.width="100%";       $("scan").disabled=!state.connected || [...state.markets.values()].every(m=>m.digits.length<50);
+      const best=state.bestScan;
+      if(!best || best.strength<0) {
+        $("signalBias").textContent="NOT ENOUGH TICKS";
+        $("scanText").textContent="Scan complete · collect more ticks";
+        $("signalBias").dataset.scan="";
+        log("Scan complete, but there were not enough ticks to compare markets.","#f59e0b");
+        return;
+      }
+      const side=best.analysis.evenPct>=50?"EVEN":"ODD";
+      selectMarket(best.symbol);
+      $("signalBias").textContent=`OBSERVED ${side}-HEAVY`;
+      $("signalBias").className=`badge ${side}`;
+      $("signalBox").className=`signal ${side.toLowerCase()}`;
+      $("signalSymbol").textContent=`${state.markets.get(best.symbol).name} (${best.symbol})`;
+      $("scanText").textContent=`Scan complete · ${best.symbol} has largest recent imbalance`;
+      $("signalBias").dataset.scan="";
+      log(`10-second scan: ${best.symbol} had ${best.analysis.evenPct.toFixed(1)}% even in its available recent sample. This is descriptive, not predictive.`);
+      speak(`Scan complete. ${state.markets.get(best.symbol).name}. Recent sample observed ${side.toLowerCase()} heavy.`);
+    }
+    function speak(text) {
+      if (!$("voiceEnabled").checked || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
+    function readWallet() {
+      try {
+        const saved=JSON.parse(localStorage.getItem(WALLET_KEY)||"null");
+        if(saved && Number.isFinite(saved.balance) && Number.isFinite(saved.pnl)) {
+          state.virtual.balance=saved.balance;state.virtual.pnl=saved.pnl;
+          state.virtual.wins=Number(saved.wins)||0;state.virtual.losses=Number(saved.losses)||0;
+        }
+      } catch(error) { log(`Could not read saved virtual wallet: ${error.message}`,"#f59e0b"); }
+    }
+    function saveWallet() {
+      try { localStorage.setItem(WALLET_KEY,JSON.stringify({balance:state.virtual.balance,wins:state.virtual.wins,losses:state.virtual.losses,pnl:state.virtual.pnl})); }
+      catch(error) { log(`Could not save virtual wallet: ${error.message}`,"#f59e0b"); }
+    }
+    function renderStats() {
+      const v=state.mode==="VIRTUAL"?state.virtual:state.liveStats, total=v.wins+v.losses;
+      $("wins").textContent=v.wins;$("losses").textContent=v.losses;
+      $("winRate").textContent=total?`${(v.wins/total*100).toFixed(1)}%`:"0%";
+      $("pnl").textContent=formatMoney(v.pnl);
+      const openCount=state.mode==="VIRTUAL"?state.virtual.open.length:state.liveOpen.size;
+      $("openTrades").value=`${openCount} active`;
+      updateButtons();
+    }
+    function placeVirtual(side,symbol,stake,duration) {
+      if(stake>state.virtual.balance) throw new Error("Stake exceeds available virtual balance.");
+      state.virtual.balance-=stake;
+      const trade={id:state.virtual.nextId++,side,symbol,stake,remaining:duration};
+      state.virtual.open.push(trade);
+      log(`Virtual ${side} opened on ${symbol}: ${formatMoney(stake)}, ${duration} tick(s).`);
+      renderStats();
+    }
+    function settleVirtual(trade,result) {
+      const index=state.virtual.open.indexOf(trade);
+      if(index<0)return;
+      state.virtual.open.splice(index,1);
+      const won=trade.side===result;
+      if(won){state.virtual.wins++;state.virtual.balance+=trade.stake*PAYOUT_MULTIPLIER;state.virtual.pnl+=trade.stake*(PAYOUT_MULTIPLIER-1);}
+      else {state.virtual.losses++;state.virtual.pnl-=trade.stake;}
+      log(`Virtual ${trade.side} ${won?"won":"lost"} on ${trade.symbol}; final digit was ${result}.`,won?"#00d285":"#ff5b6e");
+      saveWallet();renderStats();
+    }
+    async function placeLive(side,symbol,stake,duration) {
+      if(!state.authorized||!state.canTrade) throw new Error("Authorize a token with trade permission before live execution.");
+      if(stake>state.apiBalance) throw new Error("Stake exceeds the displayed Deriv account balance.");
+      const proposal=await request({proposal:1,amount:stake,basis:"stake",contract_type:side==="EVEN"?"DIGITEVEN":"DIGITODD",currency:state.currency,duration,duration_unit:"t",symbol});
+      if(!proposal.id) throw new Error("Deriv did not return a trade proposal.");
+      const bought=await request({buy:proposal.id,price:Number(proposal.ask_price)});
+      if(!bought.contract_id) throw new Error("Deriv did not return a contract ID.");
+      state.liveOpen.add(String(bought.contract_id));
+      try { send({proposal_open_contract:1,contract_id:bought.contract_id,subscribe:1}); }
+      catch(error) { log(`Trade placed, but contract updates could not be subscribed: ${error.message}`,"#f59e0b"); }
+      log(`LIVE ${side} order submitted on ${symbol}; contract ${bought.contract_id}.`, "#f59e0b");
+      renderStats();
+    }
+    function handleOpenContract(contract) {
+      const id=String(contract.contract_id||"");
+      if(!id)return;
+      if(contract.is_sold && !state.settled.has(id)) {
+        state.settled.add(id);state.liveOpen.delete(id);
+        const profit=Number(contract.profit)||0;
+        if(profit>0)state.liveStats.wins++;else state.liveStats.losses++;
+        state.liveStats.pnl+=profit;
+        log(`Deriv contract ${id} settled: ${profit>=0?"profit":"loss"} ${formatMoney(profit,state.currency)}.`,profit>=0?"#00d285":"#ff5b6e");
+        renderStats();
+      }
+      if(contract.is_sold && contract.subscription?.id) {
+        try { send({forget:contract.subscription.id}); } catch(error) { log(`Could not unsubscribe contract updates: ${error.message}`,"#f59e0b"); }
+      }
+    }
+    async function buy(side) {
+      const stake=Number($("stake").value),duration=Number($("duration").value),symbol=$("tradeSymbol").value;
+      if(!Number.isFinite(stake)||stake<0.35) { log("Stake must be at least $0.35.","#ff5b6e");return; }
+      if(!Number.isInteger(duration)||duration<1||duration>10) { log("Duration must be a whole number from 1 to 10 ticks.","#ff5b6e");return; }
+      $("buyEven").disabled=$("buyOdd").disabled=true;
+      try {
+        if(state.mode==="VIRTUAL") placeVirtual(side,symbol,stake,duration);
+        else await placeLive(side,symbol,stake,duration);
+      } catch(error) { log(`Trade not placed: ${error.message}`,"#ff5b6e"); }
+      finally { updateButtons(); }
+    }
+
+    for(const market of SYMBOLS) {
+      const option=document.createElement("option");option.value=market.id;option.textContent=`${market.name} (${market.id})`;
+      $("tradeSymbol").append(option);
+    }
+    $("tradeSymbol").value=state.selected;
+    $("tradeSymbol").addEventListener("change",()=>selectMarket($("tradeSymbol").value));
+    $("mode").addEventListener("change",()=>{state.mode=$("mode").value;renderStats();});
+    $("reconnect").addEventListener("click",connect);
+    $("authorize").addEventListener("click",()=>{
+      state.token=$("token").value.trim();
+      if(!state.token){log("Paste a freshly generated API token first.","#f59e0b");return;}
+      authorizeToken();
+    });
+    $("toggleToken").addEventListener("click",()=>{
+      const input=$("token"),show=input.type==="password";
+      input.type=show?"text":"password";$("toggleToken").textContent=show?"Hide":"Show";
+    });
+    $("scan").addEventListener("click",startScan);
+    $("testVoice").addEventListener("click",()=>speak("Voice alerts are enabled."));
+    $("buyEven").addEventListener("click",()=>buy("EVEN"));
+    $("buyOdd").addEventListener("click",()=>buy("ODD"));
+    $("resetVirtual").addEventListener("click",()=>{
+      if(state.virtual.open.length){log("Wait for open virtual trades to settle before resetting.","#f59e0b");return;}
+      state.virtual={balance:10000,wins:0,losses:0,pnl:0,open:[],nextId:1};saveWallet();renderStats();
+      log("Virtual wallet reset to $10,000.");
+    });
+    window.addEventListener("beforeunload",()=>{
+      clearTimeout(state.reconnectTimer);clearInterval(state.pingTimer);clearInterval(state.scanInterval);
+      if(state.ws)state.ws.close();
+    });
+    readWallet();renderStats();renderMatrix();connect();
+  </script>
+</body>
+</html>
